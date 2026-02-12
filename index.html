@@ -1,0 +1,1078 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Project Command Center</title>
+<style>
+:root {
+  --bg: #0f1117;
+  --surface: #1a1d27;
+  --surface2: #242836;
+  --border: #2e3347;
+  --text: #e2e4ed;
+  --text-dim: #8b8fa3;
+  --accent: #6c5ce7;
+  --accent-hover: #7d6ff0;
+  --green: #00b894;
+  --yellow: #fdcb6e;
+  --red: #e17055;
+  --blue: #74b9ff;
+  --orange: #e17055;
+  --radius: 8px;
+  --shadow: 0 2px 8px rgba(0,0,0,0.3);
+}
+* { margin: 0; padding: 0; box-sizing: border-box; }
+body {
+  font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+  background: var(--bg); color: var(--text); line-height: 1.5;
+  min-height: 100vh;
+}
+a { color: var(--blue); text-decoration: none; }
+a:hover { text-decoration: underline; }
+button, .btn {
+  background: var(--accent); color: #fff; border: none; padding: 8px 16px;
+  border-radius: var(--radius); cursor: pointer; font-size: 14px;
+  transition: background 0.2s;
+}
+button:hover, .btn:hover { background: var(--accent-hover); }
+button.secondary { background: var(--surface2); border: 1px solid var(--border); }
+button.secondary:hover { background: var(--border); }
+button.danger { background: var(--red); }
+button.small { padding: 4px 10px; font-size: 12px; }
+input, select, textarea {
+  background: var(--surface2); color: var(--text); border: 1px solid var(--border);
+  padding: 8px 12px; border-radius: var(--radius); font-size: 14px; width: 100%;
+}
+input:focus, select:focus, textarea:focus { outline: none; border-color: var(--accent); }
+select { cursor: pointer; }
+
+/* Layout */
+.topbar {
+  background: var(--surface); border-bottom: 1px solid var(--border);
+  padding: 12px 24px; display: flex; align-items: center; gap: 24px;
+  position: sticky; top: 0; z-index: 100;
+}
+.topbar h1 { font-size: 18px; white-space: nowrap; }
+.topbar nav { display: flex; gap: 8px; }
+.topbar nav a {
+  color: var(--text-dim); padding: 6px 14px; border-radius: var(--radius);
+  font-size: 14px; transition: all 0.2s;
+}
+.topbar nav a:hover, .topbar nav a.active {
+  color: var(--text); background: var(--surface2); text-decoration: none;
+}
+.topbar .spacer { flex: 1; }
+#app { padding: 24px; max-width: 1400px; margin: 0 auto; }
+
+/* Stats bar */
+.stats-bar {
+  display: grid; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));
+  gap: 12px; margin-bottom: 24px;
+}
+.stat-card {
+  background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius);
+  padding: 16px; text-align: center;
+}
+.stat-card .number { font-size: 28px; font-weight: 700; }
+.stat-card .label { font-size: 12px; color: var(--text-dim); text-transform: uppercase; letter-spacing: 0.5px; }
+.stat-card.accent .number { color: var(--accent); }
+.stat-card.green .number { color: var(--green); }
+.stat-card.yellow .number { color: var(--yellow); }
+.stat-card.red .number { color: var(--red); }
+
+/* Cards grid */
+.project-grid {
+  display: grid; grid-template-columns: repeat(auto-fill, minmax(320px, 1fr));
+  gap: 16px;
+}
+.project-card {
+  background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius);
+  padding: 16px; cursor: pointer; transition: all 0.2s;
+}
+.project-card:hover { border-color: var(--accent); transform: translateY(-2px); box-shadow: var(--shadow); }
+.project-card h3 { font-size: 16px; margin-bottom: 4px; }
+.project-card .meta { font-size: 12px; color: var(--text-dim); margin-bottom: 8px; }
+.project-card .tags { display: flex; flex-wrap: wrap; gap: 4px; margin-bottom: 8px; }
+.tag {
+  display: inline-block; padding: 2px 8px; border-radius: 12px; font-size: 11px;
+  background: var(--surface2); color: var(--text-dim); border: 1px solid var(--border);
+}
+.tag.python { border-color: #3776ab; color: #74b9ff; }
+.tag.node { border-color: #68a063; color: #55efc4; }
+.tag.docker { border-color: #2496ed; color: #74b9ff; }
+.tag.react { border-color: #61dafb; color: #61dafb; }
+.tag.typescript { border-color: #3178c6; color: #74b9ff; }
+.task-counts { display: flex; gap: 12px; font-size: 12px; }
+.task-counts span { display: flex; align-items: center; gap: 4px; }
+
+/* Category sections */
+.category-section { margin-bottom: 24px; }
+.category-header {
+  display: flex; align-items: center; gap: 10px; cursor: pointer;
+  padding: 12px 16px; background: var(--surface); border: 1px solid var(--border);
+  border-radius: var(--radius); margin-bottom: 12px; user-select: none;
+  transition: background 0.2s;
+}
+.category-header:hover { background: var(--surface2); }
+.category-header .chevron {
+  transition: transform 0.2s; font-size: 12px; color: var(--text-dim);
+}
+.category-header.collapsed .chevron { transform: rotate(-90deg); }
+.category-header h2 { font-size: 16px; text-transform: capitalize; flex: 1; }
+.category-header .count {
+  font-size: 13px; color: var(--text-dim); background: var(--surface2);
+  padding: 2px 10px; border-radius: 12px;
+}
+.category-header .cat-tasks {
+  font-size: 12px; color: var(--text-dim); display: flex; gap: 10px;
+}
+.category-body { display: grid; grid-template-columns: repeat(auto-fill, minmax(320px, 1fr)); gap: 12px; }
+.category-body.hidden { display: none; }
+.dot { width: 8px; height: 8px; border-radius: 50%; display: inline-block; }
+.dot.pending { background: var(--yellow); }
+.dot.active { background: var(--blue); }
+.dot.done { background: var(--green); }
+
+/* Project detail */
+.project-header {
+  background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius);
+  padding: 24px; margin-bottom: 20px;
+}
+.project-header h2 { margin-bottom: 8px; }
+.project-header .path { color: var(--text-dim); font-size: 13px; font-family: monospace; }
+.project-header .actions { display: flex; gap: 8px; margin-top: 12px; flex-wrap: wrap; }
+.two-col { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; }
+@media (max-width: 900px) { .two-col { grid-template-columns: 1fr; } }
+.panel {
+  background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius);
+  padding: 16px;
+}
+.panel h3 { margin-bottom: 12px; font-size: 15px; color: var(--text-dim); }
+
+/* Task list */
+.task-item {
+  display: flex; align-items: flex-start; gap: 10px; padding: 10px;
+  border-bottom: 1px solid var(--border); font-size: 14px;
+}
+.task-item:last-child { border-bottom: none; }
+.task-item .checkbox {
+  width: 20px; height: 20px; border: 2px solid var(--border); border-radius: 4px;
+  cursor: pointer; flex-shrink: 0; margin-top: 2px; display: flex;
+  align-items: center; justify-content: center; transition: all 0.2s;
+}
+.task-item .checkbox:hover { border-color: var(--accent); }
+.task-item .checkbox.checked { background: var(--green); border-color: var(--green); }
+.task-item .checkbox.checked::after { content: '✓'; color: #fff; font-size: 12px; }
+.task-item.done .task-title { text-decoration: line-through; color: var(--text-dim); }
+.task-item .task-title { flex: 1; }
+.task-item .task-meta { font-size: 11px; color: var(--text-dim); }
+.priority-high { border-left: 3px solid var(--red); }
+.priority-medium { border-left: 3px solid var(--yellow); }
+.priority-low { border-left: 3px solid var(--green); }
+.task-filters { display: flex; gap: 8px; margin-bottom: 12px; flex-wrap: wrap; align-items: center; }
+.task-filters select, .task-filters input { width: auto; min-width: 120px; }
+
+/* File browser */
+.file-list { max-height: 400px; overflow-y: auto; }
+.file-item {
+  padding: 4px 8px; font-size: 13px; font-family: monospace;
+  display: flex; align-items: center; gap: 6px;
+}
+.file-item .icon { width: 16px; text-align: center; color: var(--text-dim); }
+.file-item.dir .icon { color: var(--yellow); }
+
+/* Domain table */
+table { width: 100%; border-collapse: collapse; }
+th, td { padding: 10px 12px; text-align: left; border-bottom: 1px solid var(--border); font-size: 14px; }
+th { color: var(--text-dim); font-weight: 600; font-size: 12px; text-transform: uppercase; }
+.ssl-valid { color: var(--green); }
+.ssl-unknown { color: var(--text-dim); }
+.ssl-expired { color: var(--red); }
+
+/* Pomodoro widget */
+.pomodoro-widget {
+  position: fixed; bottom: 24px; right: 24px; z-index: 200;
+  background: var(--surface); border: 1px solid var(--border); border-radius: 12px;
+  padding: 16px; min-width: 240px; box-shadow: 0 4px 24px rgba(0,0,0,0.5);
+}
+.pomodoro-widget.minimized { min-width: auto; padding: 10px 14px; cursor: pointer; }
+.pomodoro-widget .timer { font-size: 36px; font-weight: 700; text-align: center; font-variant-numeric: tabular-nums; }
+.pomodoro-widget .timer.break { color: var(--green); }
+.pomodoro-widget .pomo-label { text-align: center; font-size: 12px; color: var(--text-dim); margin-bottom: 8px; }
+.pomodoro-widget .pomo-controls { display: flex; gap: 8px; justify-content: center; margin-top: 10px; }
+.pomodoro-widget select { width: auto; font-size: 12px; padding: 4px 8px; }
+
+/* Modal */
+.modal-overlay {
+  position: fixed; inset: 0; background: rgba(0,0,0,0.6); z-index: 300;
+  display: flex; align-items: center; justify-content: center;
+}
+.modal {
+  background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius);
+  padding: 24px; min-width: 400px; max-width: 500px; width: 90%;
+}
+.modal h3 { margin-bottom: 16px; }
+.modal .form-group { margin-bottom: 12px; }
+.modal .form-group label { display: block; font-size: 12px; color: var(--text-dim); margin-bottom: 4px; }
+.modal .form-actions { display: flex; gap: 8px; justify-content: flex-end; margin-top: 16px; }
+
+/* Toolbar */
+.toolbar { display: flex; gap: 8px; margin-bottom: 16px; align-items: center; flex-wrap: wrap; }
+.toolbar .spacer { flex: 1; }
+.search-box { max-width: 250px; }
+
+/* Animations */
+@keyframes fadeIn { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
+.fade-in { animation: fadeIn 0.2s ease-out; }
+
+/* Scrollbar */
+::-webkit-scrollbar { width: 8px; }
+::-webkit-scrollbar-track { background: var(--bg); }
+::-webkit-scrollbar-thumb { background: var(--border); border-radius: 4px; }
+</style>
+</head>
+<body>
+
+<div class="topbar">
+  <h1>Command Center</h1>
+  <nav id="nav">
+    <a href="#/" data-route="/">Dashboard</a>
+    <a href="#/tasks" data-route="/tasks">Tasks</a>
+    <a href="#/domains" data-route="/domains">Domains</a>
+  </nav>
+  <div class="spacer"></div>
+  <button onclick="scanAll()" class="secondary small" id="scanBtn">Scan All</button>
+</div>
+
+<div id="app"></div>
+
+<!-- Pomodoro Widget -->
+<div class="pomodoro-widget minimized" id="pomodoroWidget" onclick="togglePomodoro()">
+  <span id="pomodoroMini">🍅 Start</span>
+</div>
+
+<!-- Expanded Pomodoro -->
+<div class="pomodoro-widget" id="pomodoroFull" style="display:none">
+  <div class="pomo-label" id="pomoLabel">Focus Time</div>
+  <div class="timer" id="pomoTimer">25:00</div>
+  <div style="text-align:center;margin-top:6px">
+    <select id="pomoProject" style="width:auto;font-size:12px;margin-bottom:4px">
+      <option value="">No project</option>
+    </select>
+  </div>
+  <div class="pomo-controls">
+    <button onclick="startPomodoro()" id="pomoStartBtn" class="small">Start</button>
+    <button onclick="resetPomodoro()" class="small secondary">Reset</button>
+    <button onclick="togglePomodoro()" class="small secondary">Min</button>
+  </div>
+</div>
+
+<script>
+// ============================================================
+// STATE
+// ============================================================
+let state = {
+  projects: [],
+  stats: {},
+  currentProject: null,
+  tasks: [],
+  domains: [],
+};
+
+// Pomodoro state
+let pomo = {
+  running: false,
+  seconds: 25 * 60,
+  total: 25 * 60,
+  interval: null,
+  sessionId: null,
+  isBreak: false,
+  projectId: null,
+};
+
+// ============================================================
+// API
+// ============================================================
+const api = {
+  async get(url) { const r = await fetch(url); return r.json(); },
+  async post(url, body) {
+    const r = await fetch(url, { method: 'POST', headers: {'Content-Type':'application/json'}, body: JSON.stringify(body) });
+    return r.json();
+  },
+  async put(url, body) {
+    const r = await fetch(url, { method: 'PUT', headers: {'Content-Type':'application/json'}, body: JSON.stringify(body) });
+    return r.json();
+  },
+  async del(url) {
+    const r = await fetch(url, { method: 'DELETE' });
+    return r.json();
+  },
+};
+
+// ============================================================
+// ROUTER
+// ============================================================
+function getRoute() {
+  const hash = location.hash || '#/';
+  return hash.slice(1);
+}
+
+function navigate(path) {
+  location.hash = '#' + path;
+}
+
+async function route() {
+  const path = getRoute();
+  const app = document.getElementById('app');
+
+  // Update nav active state
+  document.querySelectorAll('#nav a').forEach(a => {
+    const r = a.dataset.route;
+    a.classList.toggle('active', path === r || (r !== '/' && path.startsWith(r)));
+  });
+  if (path === '/') document.querySelector('#nav a[data-route="/"]').classList.add('active');
+
+  if (path === '/') {
+    await renderDashboard(app);
+  } else if (path.startsWith('/project/')) {
+    const id = parseInt(path.split('/')[2]);
+    await renderProject(app, id);
+  } else if (path === '/tasks') {
+    await renderTasks(app);
+  } else if (path === '/domains') {
+    await renderDomains(app);
+  } else {
+    app.innerHTML = '<h2>Not Found</h2>';
+  }
+}
+
+window.addEventListener('hashchange', route);
+
+// ============================================================
+// DASHBOARD
+// ============================================================
+const CATEGORY_ORDER = ['frontend', 'backend', 'android', 'ios', 'mobile', 'ai', 'devops', 'experiment', 'other'];
+const CATEGORY_ICONS = {
+  frontend: '🖥', backend: '⚙', android: '📱', ios: '🍎', mobile: '📲',
+  ai: '🤖', devops: '🚀', experiment: '🧪', other: '📁'
+};
+const CATEGORY_LABELS = {
+  frontend: 'Frontend', backend: 'Backend / API',
+  android: 'Android Apps', ios: 'iOS Apps', mobile: 'Mobile',
+  ai: 'AI / ML', devops: 'DevOps / Docker / VPS',
+  experiment: 'Experiments', other: 'Other'
+};
+
+async function renderDashboard(app) {
+  const [stats, projects] = await Promise.all([
+    api.get('/api/stats'),
+    api.get('/api/projects'),
+  ]);
+  state.projects = projects;
+  state.stats = stats;
+
+  // Group by category
+  const grouped = {};
+  projects.forEach(p => {
+    const cat = p.category || 'other';
+    if (!grouped[cat]) grouped[cat] = [];
+    grouped[cat].push(p);
+  });
+
+  // Sort categories by defined order
+  const categories = Object.keys(grouped).sort((a, b) => {
+    const ai = CATEGORY_ORDER.indexOf(a), bi = CATEGORY_ORDER.indexOf(b);
+    return (ai === -1 ? 99 : ai) - (bi === -1 ? 99 : bi);
+  });
+
+  app.innerHTML = `
+    <div class="fade-in">
+      <div class="stats-bar">
+        <div class="stat-card accent"><div class="number">${stats.total_projects}</div><div class="label">Projects</div></div>
+        <div class="stat-card yellow"><div class="number">${stats.pending_tasks}</div><div class="label">Pending Tasks</div></div>
+        <div class="stat-card"><div class="number">${stats.active_tasks}</div><div class="label">In Progress</div></div>
+        <div class="stat-card green"><div class="number">${stats.done_today}</div><div class="label">Done Today</div></div>
+        <div class="stat-card"><div class="number">${stats.pomodoros_today}</div><div class="label">Pomodoros Today</div></div>
+        <div class="stat-card"><div class="number">${stats.total_domains}</div><div class="label">Domains</div></div>
+      </div>
+
+      <div class="toolbar">
+        <input type="text" class="search-box" placeholder="Search projects..." oninput="filterProjects(this.value)" id="projectSearch">
+        <div class="spacer"></div>
+      </div>
+
+      <div id="projectSections">
+        ${categories.map(cat => {
+          const items = grouped[cat];
+          const totalPending = items.reduce((s, p) => s + (p.pending_tasks || 0), 0);
+          const totalActive = items.reduce((s, p) => s + (p.active_tasks || 0), 0);
+          const icon = CATEGORY_ICONS[cat] || '📁';
+          return `
+            <div class="category-section" data-cat="${cat}">
+              <div class="category-header" onclick="toggleSection('${cat}')">
+                <span class="chevron">▼</span>
+                <h2>${icon} ${CATEGORY_LABELS[cat] || cat}</h2>
+                <div class="cat-tasks">
+                  ${totalPending ? `<span><span class="dot pending"></span>${totalPending}</span>` : ''}
+                  ${totalActive ? `<span><span class="dot active"></span>${totalActive}</span>` : ''}
+                </div>
+                <span class="count">${items.length}</span>
+              </div>
+              <div class="category-body" id="section-${cat}">
+                ${items.map(projectCard).join('')}
+              </div>
+            </div>
+          `;
+        }).join('')}
+      </div>
+    </div>
+  `;
+}
+
+function toggleSection(cat) {
+  const header = document.querySelector(`.category-section[data-cat="${cat}"] .category-header`);
+  const body = document.getElementById(`section-${cat}`);
+  header.classList.toggle('collapsed');
+  body.classList.toggle('hidden');
+}
+
+function projectCard(p) {
+  const techTags = (p.tech_stack || []).slice(0, 4).map(t => {
+    const cls = t.toLowerCase().includes('python') ? 'python' :
+                t.toLowerCase().includes('node') ? 'node' :
+                t.toLowerCase().includes('docker') ? 'docker' :
+                t.toLowerCase().includes('react') ? 'react' :
+                t.toLowerCase().includes('typescript') ? 'typescript' : '';
+    return `<span class="tag ${cls}">${t}</span>`;
+  }).join('');
+
+  return `
+    <div class="project-card" onclick="navigate('/project/${p.id}')" data-name="${p.name.toLowerCase()}" data-cat="${p.category}">
+      <h3>${escHtml(p.name)}</h3>
+      <div class="meta">${escHtml(p.category)} ${p.last_scanned ? '· scanned ' + timeAgo(p.last_scanned) : ''}</div>
+      <div class="tags">${techTags}</div>
+      <div class="task-counts">
+        ${p.pending_tasks ? `<span><span class="dot pending"></span>${p.pending_tasks} pending</span>` : ''}
+        ${p.active_tasks ? `<span><span class="dot active"></span>${p.active_tasks} active</span>` : ''}
+        ${p.done_tasks ? `<span><span class="dot done"></span>${p.done_tasks} done</span>` : ''}
+        ${!p.pending_tasks && !p.active_tasks && !p.done_tasks ? '<span style="color:var(--text-dim)">No tasks</span>' : ''}
+      </div>
+    </div>
+  `;
+}
+
+function filterProjects(query) {
+  const q = query.toLowerCase();
+  document.querySelectorAll('.category-section').forEach(section => {
+    let visible = 0;
+    section.querySelectorAll('.project-card').forEach(card => {
+      const show = card.dataset.name.includes(q);
+      card.style.display = show ? '' : 'none';
+      if (show) visible++;
+    });
+    section.style.display = visible ? '' : 'none';
+  });
+}
+
+// ============================================================
+// PROJECT DETAIL
+// ============================================================
+async function renderProject(app, id) {
+  const project = await api.get(`/api/projects/${id}`);
+  if (project.error) { app.innerHTML = '<h2>Project not found</h2>'; return; }
+  state.currentProject = project;
+
+  const techTags = (project.tech_stack || []).map(t => `<span class="tag">${t}</span>`).join('');
+  const domainLinks = (project.domains || []).map(d => `<a href="https://${d}" target="_blank">${d}</a>`).join(', ');
+
+  app.innerHTML = `
+    <div class="fade-in">
+      <div class="project-header">
+        <div style="display:flex;align-items:center;gap:12px;margin-bottom:4px">
+          <a href="#/" style="color:var(--text-dim)">&larr; Back</a>
+          <span class="tag">${project.category}</span>
+        </div>
+        <h2>${escHtml(project.name)}</h2>
+        ${project.description ? `<p style="color:var(--text-dim);margin-bottom:4px">${escHtml(project.description)}</p>` : ''}
+        <div class="path">${escHtml(project.path || 'No path')}</div>
+        ${project.vps_path ? `<div class="path" style="margin-top:2px">VPS: ${escHtml(project.vps_path)}</div>` : ''}
+        <div class="tags" style="margin-top:8px">${techTags}</div>
+        ${domainLinks ? `<div style="margin-top:6px;font-size:13px">Domains: ${domainLinks}</div>` : ''}
+        <div class="actions">
+          <button onclick="scanProject(${id})" class="small secondary" id="scanProjectBtn">Re-scan</button>
+          <button onclick="showAddTask(${id})" class="small">Add Task</button>
+          ${project.vps_path ? `<button onclick="showDeploy(${id})" class="small secondary">Deploy Cmd</button>` : ''}
+        </div>
+      </div>
+
+      <div class="two-col">
+        <div>
+          <div class="panel" style="margin-bottom:20px">
+            <h3>Tasks (${project.tasks.length})</h3>
+            <div class="task-filters">
+              <select onchange="filterProjectTasks(this.value)" id="taskStatusFilter">
+                <option value="">All Status</option>
+                <option value="pending">Pending</option>
+                <option value="in_progress">In Progress</option>
+                <option value="done">Done</option>
+              </select>
+              <select onchange="filterProjectTasksCat(this.value)" id="taskCatFilter">
+                <option value="">All Types</option>
+                <option value="todo">TODO</option>
+                <option value="fixme">FIXME</option>
+                <option value="readiness">Readiness</option>
+                <option value="vps-readiness">VPS Readiness</option>
+                <option value="custom">Manual</option>
+              </select>
+            </div>
+            <div id="taskList">
+              ${project.tasks.map(taskItem).join('') || '<div style="color:var(--text-dim);padding:12px">No tasks found</div>'}
+            </div>
+          </div>
+        </div>
+        <div>
+          <div class="panel">
+            <h3>Files</h3>
+            <div class="file-list">
+              ${(project.files || []).map(fileItem).join('') || '<div style="color:var(--text-dim)">No files found</div>'}
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  `;
+}
+
+function taskItem(t) {
+  const checked = t.status === 'done' ? 'checked' : '';
+  const cls = t.status === 'done' ? 'done' : '';
+  const priorityCls = `priority-${t.priority}`;
+  const source = t.source === 'auto-scan' ? `<span class="tag">${t.category}</span>` : '<span class="tag">manual</span>';
+  const fileMeta = t.file_path ? `<div class="task-meta">${escHtml(t.file_path)}${t.line_number ? ':' + t.line_number : ''}</div>` : '';
+
+  return `
+    <div class="task-item ${cls} ${priorityCls}" data-status="${t.status}" data-cat="${t.category}" data-id="${t.id}">
+      <div class="checkbox ${checked}" onclick="toggleTask(${t.id}, '${t.status}')"></div>
+      <div style="flex:1;min-width:0">
+        <div class="task-title">${escHtml(t.title)}</div>
+        ${fileMeta}
+        <div style="display:flex;gap:6px;margin-top:4px;align-items:center">
+          ${source}
+          <select onchange="updateTaskPriority(${t.id}, this.value)" style="width:auto;padding:2px 6px;font-size:11px">
+            <option value="high" ${t.priority==='high'?'selected':''}>High</option>
+            <option value="medium" ${t.priority==='medium'?'selected':''}>Med</option>
+            <option value="low" ${t.priority==='low'?'selected':''}>Low</option>
+          </select>
+          ${t.source === 'manual' ? `<button class="small danger" style="padding:2px 8px;font-size:11px" onclick="deleteTask(${t.id})">Del</button>` : ''}
+        </div>
+      </div>
+    </div>
+  `;
+}
+
+function fileItem(f) {
+  const icon = f.type === 'dir' ? '📁' : '📄';
+  const cls = f.type === 'dir' ? 'dir' : '';
+  return `<div class="file-item ${cls}"><span class="icon">${icon}</span>${escHtml(f.path)}</div>`;
+}
+
+function filterProjectTasks(status) {
+  document.querySelectorAll('.task-item').forEach(el => {
+    const match = !status || el.dataset.status === status;
+    el.style.display = match ? '' : 'none';
+  });
+}
+
+function filterProjectTasksCat(cat) {
+  document.querySelectorAll('.task-item').forEach(el => {
+    const match = !cat || el.dataset.cat === cat;
+    el.style.display = match ? '' : 'none';
+  });
+}
+
+async function toggleTask(id, currentStatus) {
+  const newStatus = currentStatus === 'done' ? 'pending' : currentStatus === 'in_progress' ? 'done' : 'in_progress';
+  await api.put(`/api/tasks/${id}`, { status: newStatus });
+  route(); // refresh
+}
+
+async function updateTaskPriority(id, priority) {
+  await api.put(`/api/tasks/${id}`, { priority });
+}
+
+async function deleteTask(id) {
+  if (!confirm('Delete this task?')) return;
+  await api.del(`/api/tasks/${id}`);
+  route();
+}
+
+async function scanProject(id) {
+  const btn = document.getElementById('scanProjectBtn');
+  btn.textContent = 'Scanning...'; btn.disabled = true;
+  await api.post(`/api/projects/${id}/scan`);
+  btn.textContent = 'Re-scan'; btn.disabled = false;
+  route();
+}
+
+function showDeploy(id) {
+  const p = state.currentProject;
+  const cmd = `cd ${p.vps_path} && git pull && docker compose up -d --build --force-recreate`;
+  alert('Deploy command:\n\n' + cmd);
+}
+
+// ============================================================
+// TASKS PAGE
+// ============================================================
+async function renderTasks(app) {
+  const [tasks, projects] = await Promise.all([
+    api.get('/api/tasks'),
+    api.get('/api/projects'),
+  ]);
+  state.tasks = tasks;
+  state.projects = projects;
+
+  app.innerHTML = `
+    <div class="fade-in">
+      <div class="toolbar">
+        <h2>All Tasks</h2>
+        <div class="spacer"></div>
+        <button onclick="showAddTask()" class="small">Add Task</button>
+      </div>
+
+      <div class="task-filters" style="margin-bottom:16px">
+        <select onchange="rebuildTaskGroups()" id="allTaskStatus">
+          <option value="">All Status</option>
+          <option value="pending" selected>Pending</option>
+          <option value="in_progress">In Progress</option>
+          <option value="done">Done</option>
+        </select>
+        <select onchange="rebuildTaskGroups()" id="allTaskPriority">
+          <option value="">All Priority</option>
+          <option value="high">High</option>
+          <option value="medium">Medium</option>
+          <option value="low">Low</option>
+        </select>
+        <select onchange="rebuildTaskGroups()" id="allTaskSource">
+          <option value="">All Sources</option>
+          <option value="auto-scan">Auto-scan</option>
+          <option value="manual">Manual</option>
+        </select>
+        <input type="text" placeholder="Search projects or tasks..." class="search-box" style="max-width:300px" oninput="rebuildTaskGroups()" id="taskSearch">
+      </div>
+
+      <div id="allTasksList"></div>
+    </div>
+  `;
+  rebuildTaskGroups();
+}
+
+function groupTasksByProject(tasks) {
+  const groups = {};
+  tasks.forEach(t => {
+    const key = t.project_id || 0;
+    if (!groups[key]) groups[key] = { name: t.project_name || 'Unassigned', id: t.project_id, tasks: [] };
+    groups[key].tasks.push(t);
+  });
+  // Sort: projects with most tasks first
+  return Object.values(groups).sort((a, b) => b.tasks.length - a.tasks.length);
+}
+
+async function rebuildTaskGroups() {
+  const status = document.getElementById('allTaskStatus')?.value || '';
+  const priority = document.getElementById('allTaskPriority')?.value || '';
+  const source = document.getElementById('allTaskSource')?.value || '';
+  const search = document.getElementById('taskSearch')?.value?.toLowerCase() || '';
+
+  const params = new URLSearchParams();
+  if (status) params.set('status', status);
+  if (priority) params.set('priority', priority);
+  if (source) params.set('source', source);
+
+  let tasks = await api.get('/api/tasks?' + params.toString());
+  if (search) {
+    tasks = tasks.filter(t =>
+      t.title.toLowerCase().includes(search) ||
+      (t.project_name||'').toLowerCase().includes(search)
+    );
+  }
+
+  const groups = groupTasksByProject(tasks);
+  const container = document.getElementById('allTasksList');
+
+  if (!groups.length) {
+    container.innerHTML = '<div style="color:var(--text-dim);padding:20px">No tasks match filters</div>';
+    return;
+  }
+
+  container.innerHTML = groups.map(g => `
+    <div class="category-section task-group">
+      <div class="category-header collapsed" onclick="toggleTaskGroup(${g.id})">
+        <span class="chevron">▼</span>
+        <h2 style="font-size:15px">${escHtml(g.name)}</h2>
+        <span class="count">${g.tasks.length} task${g.tasks.length !== 1 ? 's' : ''}</span>
+      </div>
+      <div class="category-body task-group-body" id="task-group-${g.id}" style="display:none">
+        ${g.tasks.map(renderTaskRow).join('')}
+      </div>
+    </div>
+  `).join('');
+}
+
+function renderTaskRow(t) {
+  const checked = t.status === 'done' ? 'checked' : '';
+  const cls = t.status === 'done' ? 'done' : '';
+  return `
+    <div class="task-item ${cls} priority-${t.priority}" data-id="${t.id}">
+      <div class="checkbox ${checked}" onclick="toggleTaskAll(${t.id}, '${t.status}')"></div>
+      <div style="flex:1;min-width:0">
+        <div class="task-title">${escHtml(t.title)}</div>
+        <div class="task-meta">
+          ${t.category} · ${t.priority}
+          ${t.file_path ? ` · ${escHtml(t.file_path)}${t.line_number ? ':'+t.line_number : ''}` : ''}
+        </div>
+      </div>
+    </div>
+  `;
+}
+
+function toggleTaskGroup(id) {
+  const body = document.getElementById(`task-group-${id}`);
+  const header = body?.previousElementSibling;
+  if (body) {
+    const hidden = body.style.display === 'none';
+    body.style.display = hidden ? 'block' : 'none';
+    header?.classList.toggle('collapsed', !hidden);
+  }
+}
+
+async function toggleTaskAll(id, currentStatus) {
+  const newStatus = currentStatus === 'done' ? 'pending' : 'done';
+  await api.put(`/api/tasks/${id}`, { status: newStatus });
+  rebuildTaskGroups();
+}
+
+// ============================================================
+// DOMAINS PAGE
+// ============================================================
+async function renderDomains(app) {
+  const domains = await api.get('/api/domains');
+  state.domains = domains;
+
+  app.innerHTML = `
+    <div class="fade-in">
+      <div class="toolbar">
+        <h2>Domain Registry</h2>
+        <div class="spacer"></div>
+        <button onclick="showAddDomain()" class="small">Add Domain</button>
+      </div>
+      <div class="panel">
+        <table>
+          <thead>
+            <tr><th>Domain</th><th>Project</th><th>SSL</th><th>Notes</th></tr>
+          </thead>
+          <tbody>
+            ${domains.length ? domains.map(d => `
+              <tr>
+                <td><a href="https://${escHtml(d.domain)}" target="_blank">${escHtml(d.domain)}</a></td>
+                <td>${d.project_name ? `<a href="#/project/${d.project_id}">${escHtml(d.project_name)}</a>` : '-'}</td>
+                <td class="ssl-${d.ssl_status}">${d.ssl_status}</td>
+                <td style="color:var(--text-dim)">${escHtml(d.notes || '')}</td>
+              </tr>
+            `).join('') : '<tr><td colspan="4" style="color:var(--text-dim)">No domains registered yet</td></tr>'}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  `;
+}
+
+// ============================================================
+// MODALS
+// ============================================================
+function showModal(html) {
+  const overlay = document.createElement('div');
+  overlay.className = 'modal-overlay';
+  overlay.onclick = e => { if (e.target === overlay) overlay.remove(); };
+  overlay.innerHTML = `<div class="modal">${html}</div>`;
+  document.body.appendChild(overlay);
+  overlay.querySelector('input,select,textarea')?.focus();
+  return overlay;
+}
+
+function closeModal() {
+  document.querySelector('.modal-overlay')?.remove();
+}
+
+function showAddTask(projectId) {
+  const projectOptions = state.projects.map(p =>
+    `<option value="${p.id}" ${p.id === projectId ? 'selected' : ''}>${p.name}</option>`
+  ).join('');
+
+  showModal(`
+    <h3>Add Task</h3>
+    <div class="form-group">
+      <label>Project</label>
+      <select id="newTaskProject">${projectOptions}</select>
+    </div>
+    <div class="form-group">
+      <label>Title</label>
+      <input id="newTaskTitle" placeholder="What needs to be done?">
+    </div>
+    <div class="form-group">
+      <label>Description</label>
+      <textarea id="newTaskDesc" rows="2" placeholder="Optional details..."></textarea>
+    </div>
+    <div class="form-group">
+      <label>Priority</label>
+      <select id="newTaskPriority">
+        <option value="medium">Medium</option>
+        <option value="high">High</option>
+        <option value="low">Low</option>
+      </select>
+    </div>
+    <div class="form-actions">
+      <button class="secondary" onclick="closeModal()">Cancel</button>
+      <button onclick="submitTask()">Add Task</button>
+    </div>
+  `);
+}
+
+async function submitTask() {
+  const title = document.getElementById('newTaskTitle').value.trim();
+  if (!title) return;
+  await api.post('/api/tasks', {
+    project_id: parseInt(document.getElementById('newTaskProject').value),
+    title,
+    description: document.getElementById('newTaskDesc').value,
+    priority: document.getElementById('newTaskPriority').value,
+  });
+  closeModal();
+  route();
+}
+
+function showAddDomain() {
+  const projectOptions = state.projects.map(p =>
+    `<option value="${p.id}">${p.name}</option>`
+  ).join('');
+
+  showModal(`
+    <h3>Add Domain</h3>
+    <div class="form-group">
+      <label>Domain</label>
+      <input id="newDomain" placeholder="example.com">
+    </div>
+    <div class="form-group">
+      <label>Project (optional)</label>
+      <select id="newDomainProject"><option value="">None</option>${projectOptions}</select>
+    </div>
+    <div class="form-group">
+      <label>SSL Status</label>
+      <select id="newDomainSSL">
+        <option value="unknown">Unknown</option>
+        <option value="valid">Valid</option>
+        <option value="expired">Expired</option>
+      </select>
+    </div>
+    <div class="form-group">
+      <label>Notes</label>
+      <input id="newDomainNotes" placeholder="Optional notes...">
+    </div>
+    <div class="form-actions">
+      <button class="secondary" onclick="closeModal()">Cancel</button>
+      <button onclick="submitDomain()">Add Domain</button>
+    </div>
+  `);
+}
+
+async function submitDomain() {
+  const domain = document.getElementById('newDomain').value.trim();
+  if (!domain) return;
+  const projVal = document.getElementById('newDomainProject').value;
+  await api.post('/api/domains', {
+    domain,
+    project_id: projVal ? parseInt(projVal) : null,
+    ssl_status: document.getElementById('newDomainSSL').value,
+    notes: document.getElementById('newDomainNotes').value,
+  });
+  closeModal();
+  route();
+}
+
+// ============================================================
+// SCAN ALL
+// ============================================================
+async function scanAll() {
+  const btn = document.getElementById('scanBtn');
+  btn.textContent = 'Scanning...'; btn.disabled = true;
+  try {
+    await api.post('/api/scan-all');
+  } finally {
+    btn.textContent = 'Scan All'; btn.disabled = false;
+  }
+  route();
+}
+
+// ============================================================
+// POMODORO
+// ============================================================
+function togglePomodoro() {
+  const mini = document.getElementById('pomodoroWidget');
+  const full = document.getElementById('pomodoroFull');
+  if (full.style.display === 'none') {
+    mini.style.display = 'none';
+    full.style.display = '';
+    populatePomoProjects();
+  } else {
+    full.style.display = 'none';
+    mini.style.display = '';
+  }
+}
+
+async function populatePomoProjects() {
+  if (!state.projects.length) {
+    state.projects = await api.get('/api/projects');
+  }
+  const sel = document.getElementById('pomoProject');
+  sel.innerHTML = '<option value="">No project</option>' +
+    state.projects.map(p => `<option value="${p.id}">${p.name}</option>`).join('');
+}
+
+async function startPomodoro() {
+  const btn = document.getElementById('pomoStartBtn');
+  if (pomo.running) {
+    // Pause
+    clearInterval(pomo.interval);
+    pomo.running = false;
+    btn.textContent = 'Resume';
+    return;
+  }
+
+  if (pomo.seconds === pomo.total) {
+    // New session - log to DB
+    const projId = document.getElementById('pomoProject').value;
+    pomo.projectId = projId ? parseInt(projId) : null;
+    try {
+      const r = await api.post('/api/pomodoro', {
+        action: 'start',
+        project_id: pomo.projectId,
+        duration: Math.round(pomo.total / 60),
+      });
+      pomo.sessionId = r.id;
+    } catch(e) { /* ok */ }
+  }
+
+  pomo.running = true;
+  btn.textContent = 'Pause';
+
+  pomo.interval = setInterval(() => {
+    pomo.seconds--;
+    updatePomoDisplay();
+    if (pomo.seconds <= 0) {
+      clearInterval(pomo.interval);
+      pomo.running = false;
+      pomoComplete();
+    }
+  }, 1000);
+}
+
+function resetPomodoro() {
+  clearInterval(pomo.interval);
+  pomo.running = false;
+  pomo.isBreak = false;
+  pomo.seconds = 25 * 60;
+  pomo.total = 25 * 60;
+  pomo.sessionId = null;
+  updatePomoDisplay();
+  document.getElementById('pomoStartBtn').textContent = 'Start';
+  document.getElementById('pomoLabel').textContent = 'Focus Time';
+  document.getElementById('pomoTimer').classList.remove('break');
+}
+
+async function pomoComplete() {
+  if (pomo.isBreak) {
+    // Break over, reset to work
+    resetPomodoro();
+    notify('Break over! Ready for another round?');
+    return;
+  }
+
+  // Work session complete
+  if (pomo.sessionId) {
+    try { await api.post('/api/pomodoro', { action: 'complete', id: pomo.sessionId }); } catch(e) {}
+  }
+  notify('Pomodoro complete! Take a break.');
+
+  // Switch to break
+  pomo.isBreak = true;
+  pomo.seconds = 5 * 60;
+  pomo.total = 5 * 60;
+  pomo.sessionId = null;
+  document.getElementById('pomoLabel').textContent = 'Break Time';
+  document.getElementById('pomoTimer').classList.add('break');
+  document.getElementById('pomoStartBtn').textContent = 'Start Break';
+  updatePomoDisplay();
+}
+
+function updatePomoDisplay() {
+  const min = Math.floor(pomo.seconds / 60);
+  const sec = pomo.seconds % 60;
+  const display = `${String(min).padStart(2,'0')}:${String(sec).padStart(2,'0')}`;
+  document.getElementById('pomoTimer').textContent = display;
+  document.getElementById('pomodoroMini').textContent = pomo.running ? `🍅 ${display}` : '🍅 Start';
+  document.title = pomo.running ? `${display} - Command Center` : 'Project Command Center';
+}
+
+function notify(msg) {
+  // Try browser notification
+  if ('Notification' in window && Notification.permission === 'granted') {
+    new Notification('Command Center', { body: msg });
+  } else if ('Notification' in window && Notification.permission !== 'denied') {
+    Notification.requestPermission();
+  }
+  // Also try audio
+  try {
+    const ctx = new AudioContext();
+    const osc = ctx.createOscillator();
+    const gain = ctx.createGain();
+    osc.connect(gain); gain.connect(ctx.destination);
+    osc.frequency.value = 800; gain.gain.value = 0.3;
+    osc.start(); osc.stop(ctx.currentTime + 0.3);
+    setTimeout(() => { osc.start; }, 400);
+  } catch(e) {}
+}
+
+// ============================================================
+// UTILS
+// ============================================================
+function escHtml(s) {
+  if (!s) return '';
+  return s.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+}
+
+function timeAgo(dateStr) {
+  if (!dateStr) return '';
+  const d = new Date(dateStr);
+  const now = new Date();
+  const diff = Math.floor((now - d) / 1000);
+  if (diff < 60) return 'just now';
+  if (diff < 3600) return Math.floor(diff/60) + 'm ago';
+  if (diff < 86400) return Math.floor(diff/3600) + 'h ago';
+  return Math.floor(diff/86400) + 'd ago';
+}
+
+// ============================================================
+// INIT
+// ============================================================
+(async function init() {
+  // Preload projects for modals
+  try { state.projects = await api.get('/api/projects'); } catch(e) {}
+  route();
+  // Request notification permission
+  if ('Notification' in window && Notification.permission === 'default') {
+    Notification.requestPermission();
+  }
+})();
+</script>
+</body>
+</html>
