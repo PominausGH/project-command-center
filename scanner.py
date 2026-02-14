@@ -25,9 +25,23 @@ SKIP_DIRS = {
     '.next', '.nuxt', 'dist', 'build', '.cache', 'coverage',
     '.tox', '.mypy_cache', '.pytest_cache', 'vendor', 'target',
     '.gradle', '.idea', '.vscode', 'eggs', '*.egg-info',
+    # Third-party / vendored code
+    'site-packages', 'lib', 'Lib', '.eggs', 'bower_components',
+    'jspm_packages', '.pnpm', '.yarn', 'pkg', 'third_party',
+    'external', 'deps', 'libraries',
 }
 
 TODO_PATTERN = re.compile(r'\b(TODO|FIXME|HACK|XXX)\b[:\s]*(.*)', re.IGNORECASE)
+
+# Suffixes that indicate vendored/third-party directories
+SKIP_SUFFIXES = ('.egg-info', '.dist-info')
+
+
+def should_skip_dir(dirname):
+    """Check if a directory should be skipped during scanning."""
+    if dirname in SKIP_DIRS:
+        return True
+    return any(dirname.endswith(s) for s in SKIP_SUFFIXES)
 
 # Secret patterns (simplified - catches obvious ones)
 SECRET_PATTERNS = [
@@ -56,7 +70,7 @@ def discover_projects():
             full_path = os.path.join(scan_dir, entry)
             if not os.path.isdir(full_path):
                 continue
-            if entry.startswith('.') or entry in SKIP_DIRS:
+            if entry.startswith('.') or should_skip_dir(entry):
                 continue
             # Expand umbrella directories into individual child projects
             if entry in EXPAND_DIRS:
@@ -180,7 +194,7 @@ def scan_todos(project_path):
     """Grep for TODO/FIXME/HACK/XXX in source files."""
     todos = []
     for root, dirs, files in os.walk(project_path):
-        dirs[:] = [d for d in dirs if d not in SKIP_DIRS]
+        dirs[:] = [d for d in dirs if not should_skip_dir(d)]
         for fname in files:
             ext = os.path.splitext(fname)[1]
             if ext not in SOURCE_EXTS:
@@ -244,7 +258,7 @@ def check_production_readiness(project_path):
     # Check for hardcoded secrets
     has_secrets = False
     for root, dirs, files in os.walk(project_path):
-        dirs[:] = [d for d in dirs if d not in SKIP_DIRS]
+        dirs[:] = [d for d in dirs if not should_skip_dir(d)]
         for fname in files:
             ext = os.path.splitext(fname)[1]
             if ext not in SOURCE_EXTS or fname == '.env' or fname == '.env.example':
@@ -306,7 +320,7 @@ def get_project_files(project_path, max_depth=2):
         if depth >= max_depth:
             dirs.clear()
             continue
-        dirs[:] = sorted(d for d in dirs if d not in SKIP_DIRS and not d.startswith('.'))
+        dirs[:] = sorted(d for d in dirs if not should_skip_dir(d) and not d.startswith('.'))
         rel_root = os.path.relpath(root, project_path)
         if rel_root == '.':
             rel_root = ''
@@ -378,6 +392,18 @@ def scan_project(project_id):
                 priority=c['priority']
             )
             results['vps'] += 1
+
+    # Code audit
+    from code_analyzer import analyze_code
+    findings = analyze_code(path)
+    for f in findings:
+        db.create_task(
+            project_id, f['title'], description=f['description'],
+            source='auto-scan', category='code-audit',
+            priority=f['priority'], file_path=f.get('file_path'),
+            line_number=f.get('line_number')
+        )
+    results['code_audit'] = len(findings)
 
     return results
 
